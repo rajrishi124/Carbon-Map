@@ -23,9 +23,11 @@ import CategoryChart from '../components/CategoryChart';
 import EverydayCategoryDistribution from '../components/EverydayCategoryDistribution';
 import WeeklyTarget from '../components/WeeklyTarget';
 import NudgeBanner from '../components/NudgeBanner';
+import PlantTreeCard from '../components/PlantTreeCard';
 import EcoCoach from '../components/EcoCoach';
 import EmptyState from '../components/EmptyState';
 import LoadingState from '../components/LoadingState';
+import DashboardFAQ from '../components/DashboardFAQ';
 import { formatCo2, formatDate, getActivityMeta, toLocalDateStr } from '../utils/formatters';
 
 export default function Dashboard() {
@@ -229,8 +231,15 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Decision Point 1 (DP1): The Nudge Banner */}
-      <NudgeBanner nudge={nudge} />
+      {/* Decision Point 1 (DP1): The Nudge Banner (3/4th) + Plant Tree Feature (1/4th) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <div className="lg:col-span-9 flex flex-col">
+          <NudgeBanner nudge={nudge} />
+        </div>
+        <div className="lg:col-span-3 flex flex-col">
+          <PlantTreeCard />
+        </div>
+      </div>
 
       {/* 4 Stat Cards: Total Carbon Today, This Week, Weekly Limit, Remaining Today */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
@@ -358,6 +367,9 @@ export default function Dashboard() {
           </div>
         </>
       )}
+
+      {/* Frequently Asked Questions (FAQ) Section - Just Above Footer */}
+      <DashboardFAQ />
     </div>
   );
 }

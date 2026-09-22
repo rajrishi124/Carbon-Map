@@ -225,7 +225,7 @@ export default function RoutePlanner() {
               Starting Point (Source)
             </label>
             <div className="relative rounded-xl shadow-xs">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
                 <MapPin className="w-4 h-4 text-emerald-600" />
               </div>
               <input
@@ -233,7 +233,7 @@ export default function RoutePlanner() {
                 value={source}
                 onChange={(e) => setSource(e.target.value)}
                 placeholder="e.g. Home, Sector 15, Station"
-                className="w-full pl-9.5 pr-4 py-2.5 text-xs sm:text-sm font-semibold rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-slate-900 bg-white"
+                className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm font-semibold rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-slate-900 bg-white"
               />
             </div>
           </div>
@@ -256,7 +256,7 @@ export default function RoutePlanner() {
               Destination Address
             </label>
             <div className="relative rounded-xl shadow-xs">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
                 <MapPin className="w-4 h-4 text-rose-500" />
               </div>
               <input
@@ -264,7 +264,7 @@ export default function RoutePlanner() {
                 value={destination}
                 onChange={(e) => setDestination(e.target.value)}
                 placeholder="e.g. Office Tower, City Airport, University"
-                className="w-full pl-9.5 pr-4 py-2.5 text-xs sm:text-sm font-semibold rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-slate-900 bg-white"
+                className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm font-semibold rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-slate-900 bg-white"
               />
             </div>
           </div>
