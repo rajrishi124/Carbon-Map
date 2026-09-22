@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Leaf, LayoutDashboard, PlusCircle, History, Menu, X, Calendar, Compass } from 'lucide-react';
+import { Leaf, LayoutDashboard, PlusCircle, History, Menu, X, Calendar, Compass, Sparkles } from 'lucide-react';
 
 export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -8,6 +8,7 @@ export default function Navbar() {
 
   const navLinks = [
     { name: 'Dashboard', path: '/', icon: LayoutDashboard },
+    { name: 'AI Chatbot', path: '/chat', icon: Sparkles, badge: 'AI' },
     { name: 'Eco Routes', path: '/routes', icon: Compass },
     { name: 'Log Activity', path: '/log-activity', icon: PlusCircle },
     { name: 'History', path: '/history', icon: History },
@@ -57,7 +58,12 @@ export default function Navbar() {
                   }`}
                 >
                   <Icon className={`w-4 h-4 ${isActive ? 'text-emerald-600' : 'text-slate-400'}`} />
-                  {link.name}
+                  <span>{link.name}</span>
+                  {link.badge && (
+                    <span className="px-1.5 py-0.2 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-200">
+                      {link.badge}
+                    </span>
+                  )}
                 </Link>
               );
             })}

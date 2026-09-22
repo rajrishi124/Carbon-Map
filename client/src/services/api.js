@@ -104,4 +104,13 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+
+  // AI Daily Routine Chatbot
+  getChatStatus: () => request('/ai/status'),
+
+  sendChatMessage: (payload) =>
+    request('/ai/chat', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 };
