@@ -51,7 +51,20 @@ app.use('/api/ai', require('./routes/ai'));
 app.use('/api/demo', require('./routes/demo'));
 app.use('/api/routes', require('./routes/routes'));
 
-// 404 & Global Error Handling
+// Serve built frontend assets in production if client/dist exists
+const clientDistPath = path.resolve(__dirname, '../client/dist');
+const fs = require('fs');
+if (fs.existsSync(clientDistPath)) {
+  app.use(express.static(clientDistPath));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api')) {
+      return next();
+    }
+    res.sendFile(path.join(clientDistPath, 'index.html'));
+  });
+}
+
+// 404 & Global Error Handling (for API requests)
 app.use(notFoundHandler);
 app.use(errorHandler);
 
