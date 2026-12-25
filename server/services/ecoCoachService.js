@@ -50,7 +50,7 @@ function generateDeterministicFallback(dashboardData) {
     );
   } else if (top.name === 'Food') {
     insights.push(
-      "Switching just one non-vegetarian meal per day to a vegetarian meal reduces your emissions by 1.50 kg CO₂ (2.00 vs 0.50 kg CO₂/meal)."
+      "Switching just one non-vegetarian meal per day to a vegetarian meal reduces your emissions by 1.50 kg CO₂ (2.50 vs 1.00 kg CO₂/meal)."
     );
     insights.push(
       "Planning meals in advance reduces food waste, which globally accounts for 8-10% of greenhouse emissions."
@@ -105,7 +105,7 @@ Analyze the following personal carbon footprint data for this week (Mon-Sun):
   * Food: ${dashboardData.categoryBreakdown.find(c => c.name === 'Food')?.value || 0} kg CO₂
 
 Official CarbonMap Emission Factors:
-Car = 0.20 kg/km, Bus = 0.08 kg/km, Flight = 0.25 kg/km, Electricity = 0.80 kg/kWh, Veg meal = 0.50 kg, Non-veg meal = 2.00 kg.
+Car = 0.20 kg/km, Bus = 0.08 kg/km, Flight = 0.25 kg/km, Electricity = 0.80 kg/kWh, Veg meal = 1.00 kg, Non-veg meal = 2.50 kg.
 
 Provide a concise, encouraging, and highly actionable analysis in valid JSON format with keys:
 "summary": a 1-2 sentence overview noting top contributor percentage.

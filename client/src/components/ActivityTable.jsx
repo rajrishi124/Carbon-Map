@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   Trash2,
+  Edit3,
   AlertTriangle,
   Car,
   Bike,
@@ -13,8 +14,6 @@ import {
   Box,
   Salad,
   Utensils,
-  Calendar,
-  FileText,
 } from 'lucide-react';
 import { formatDate, formatCo2, getActivityMeta } from '../utils/formatters';
 
@@ -32,7 +31,7 @@ const TYPE_ICONS = {
   non_veg_meal: Utensils,
 };
 
-export default function ActivityTable({ activities = [], onDeleteActivity, isDeletingId }) {
+export default function ActivityTable({ activities = [], onDeleteActivity, onEditActivity, isDeletingId }) {
   const [deleteModal, setDeleteModal] = useState({
     isOpen: false,
     activity: null,
@@ -100,12 +99,23 @@ export default function ActivityTable({ activities = [], onDeleteActivity, isDel
                   <td className="py-3.5 px-4 text-slate-500 max-w-xs truncate">
                     {item.note || '—'}
                   </td>
-                  <td className="py-3.5 px-4 text-right">
+                  <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                    {onEditActivity && (
+                      <button
+                        onClick={() => onEditActivity(item)}
+                        className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors mr-1"
+                        title="Edit activity"
+                        aria-label="Edit activity"
+                      >
+                        <Edit3 className="w-4 h-4" />
+                      </button>
+                    )}
                     <button
                       onClick={() => setDeleteModal({ isOpen: true, activity: item })}
                       disabled={isDeletingId === item._id}
                       className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
                       title="Delete activity"
+                      aria-label="Delete activity"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -139,7 +149,9 @@ export default function ActivityTable({ activities = [], onDeleteActivity, isDel
                 </div>
                 <button
                   onClick={() => setDeleteModal({ isOpen: true, activity: item })}
-                  className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg"
+                  disabled={isDeletingId === item._id}
+                  className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg disabled:opacity-50"
+                  title="Delete activity"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -166,7 +178,7 @@ export default function ActivityTable({ activities = [], onDeleteActivity, isDel
 
       {/* Delete Confirmation Modal (Requirement Section 31) */}
       {deleteModal.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150">
           <div className="bg-white rounded-2xl max-w-sm w-full p-6 border border-slate-200 shadow-2xl space-y-4">
             <div className="flex items-center gap-3 text-rose-600">
               <div className="w-10 h-10 rounded-xl bg-rose-100 flex items-center justify-center shrink-0">

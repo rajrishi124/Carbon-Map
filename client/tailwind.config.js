@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
@@ -19,6 +20,11 @@ export default {
           800: '#166534',
           900: '#14532d',
           950: '#052e16',
+        },
+        brand: {
+          primary: '#16A34A',
+          dark: '#064E3B',
+          teal: '#14B8A6',
         },
         forest: {
           DEFAULT: '#064E3B',

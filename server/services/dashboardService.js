@@ -115,18 +115,19 @@ function generateNudge(weeklyTotal, weeklyTarget, categoryBreakdown, topActiviti
 /**
  * Aggregates all dashboard metrics in one fast query set.
  */
-async function getDashboardData() {
+async function getDashboardData(options = {}) {
+  const userId = options.userId || null;
+  const ownerFilter = userId ? { userId } : { $or: [{ userId: null }, { userId: { $exists: false } }] };
   const now = new Date();
   const { monday, sunday } = getWeekBounds(now);
   const dayInfo = getWeekDayInfo(now);
 
   // Retrieve current weekly and daily carbon limits (defaults: Weekly 38.5 kg, Daily 5.5 kg)
-  let targetDoc = await Target.findOne();
+  let targetDoc = await Target.findOne(ownerFilter);
   if (!targetDoc) {
-    targetDoc = await Target.create({ weeklyTarget: 38.5, dailyTarget: 5.5 });
-  } else if (Number(targetDoc.weeklyTarget) === 20 || targetDoc.weeklyTarget === 20.0 || !targetDoc.dailyTarget) {
-    targetDoc.weeklyTarget = 38.5;
-    targetDoc.dailyTarget = 5.5;
+    targetDoc = await Target.create({ userId, weeklyTarget: 38.5, dailyTarget: 5.5, monthlyTarget: 165 });
+  } else if (!targetDoc.dailyTarget) {
+    targetDoc.dailyTarget = Number((targetDoc.weeklyTarget / 7).toFixed(2)) || 5.5;
     await targetDoc.save();
   }
   const weeklyTarget = targetDoc.weeklyTarget;
@@ -134,6 +135,7 @@ async function getDashboardData() {
 
   // 1. All-time Total CO₂
   const totalResult = await Activity.aggregate([
+    { $match: ownerFilter },
     { $group: { _id: null, totalCo2: { $sum: '$co2' }, totalActivities: { $sum: 1 } } },
   ]);
   const totalCo2 = totalResult.length > 0 ? Number(totalResult[0].totalCo2.toFixed(2)) : 0;
@@ -141,6 +143,7 @@ async function getDashboardData() {
 
   // 2. This Week's Activities (Monday 00:00 to Sunday 23:59)
   const weekActivities = await Activity.find({
+    ...ownerFilter,
     date: { $gte: monday, $lte: sunday },
   }).sort({ date: 1 });
 
@@ -151,31 +154,36 @@ async function getDashboardData() {
   const remaining = Number(Math.max(0, weeklyTarget - weeklyTotal).toFixed(2));
   const progressPercent = weeklyTarget > 0 ? Number(((weeklyTotal / weeklyTarget) * 100).toFixed(1)) : 0;
 
-  // 3. Category Breakdown (Transport, Electricity, Food)
+  // 3. Category Breakdown (all 5 categories)
   const categoryBreakdown = {
     Transport: 0,
     Electricity: 0,
     Food: 0,
+    Lifestyle: 0,
+    Waste: 0,
+  };
+
+  const resolveCategory = (act) => {
+    if (act.category && categoryBreakdown[act.category] !== undefined) return act.category;
+    if (['car', 'petrol_car', 'diesel_car', 'electric_car', 'bike', 'bus', 'train', 'flight', 'cycling', 'walking'].includes(act.type)) return 'Transport';
+    if (['electricity', 'electricity_renewable', 'lpg', 'wood', 'coal'].includes(act.type)) return 'Electricity';
+    if (['veg_meal', 'non_veg_meal', 'plant_based_meal', 'meat_beef', 'dairy', 'food_waste'].includes(act.type)) return 'Food';
+    if (['shopping', 'clothing', 'electronics', 'household'].includes(act.type)) return 'Lifestyle';
+    if (['general_waste', 'recycling', 'composting'].includes(act.type)) return 'Waste';
+    return 'Transport';
   };
 
   const activityTypeTotals = {};
 
   weekActivities.forEach((act) => {
-    // Map types to categories
-    if (['car', 'bike', 'bus', 'train', 'flight'].includes(act.type)) {
-      categoryBreakdown.Transport += act.co2;
-    } else if (['electricity', 'lpg', 'wood', 'coal'].includes(act.type)) {
-      categoryBreakdown.Electricity += act.co2;
-    } else if (['veg_meal', 'non_veg_meal'].includes(act.type)) {
-      categoryBreakdown.Food += act.co2;
-    }
-
+    const cat = resolveCategory(act);
+    categoryBreakdown[cat] += act.co2;
     activityTypeTotals[act.type] = (activityTypeTotals[act.type] || 0) + act.co2;
   });
 
-  categoryBreakdown.Transport = Number(categoryBreakdown.Transport.toFixed(2));
-  categoryBreakdown.Electricity = Number(categoryBreakdown.Electricity.toFixed(2));
-  categoryBreakdown.Food = Number(categoryBreakdown.Food.toFixed(2));
+  Object.keys(categoryBreakdown).forEach((k) => {
+    categoryBreakdown[k] = Number(categoryBreakdown[k].toFixed(2));
+  });
 
   // 4. Daily Trend Data (Monday through Sunday)
   const trendDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -196,6 +204,8 @@ async function getDashboardData() {
         Transport: 0,
         Electricity: 0,
         Food: 0,
+        Lifestyle: 0,
+        Waste: 0,
       },
     };
   });
@@ -206,21 +216,10 @@ async function getDashboardData() {
     if (dailyMap[actDateStr]) {
       dailyMap[actDateStr].co2 = Number((dailyMap[actDateStr].co2 + act.co2).toFixed(2));
       dailyMap[actDateStr].activitiesCount += 1;
-
-      // Group into Transport, Electricity, Food
-      if (['car', 'bike', 'bus', 'train', 'flight'].includes(act.type)) {
-        dailyMap[actDateStr].categories.Transport = Number(
-          (dailyMap[actDateStr].categories.Transport + act.co2).toFixed(2)
-        );
-      } else if (['electricity', 'lpg', 'wood', 'coal'].includes(act.type)) {
-        dailyMap[actDateStr].categories.Electricity = Number(
-          (dailyMap[actDateStr].categories.Electricity + act.co2).toFixed(2)
-        );
-      } else if (['veg_meal', 'non_veg_meal'].includes(act.type)) {
-        dailyMap[actDateStr].categories.Food = Number(
-          (dailyMap[actDateStr].categories.Food + act.co2).toFixed(2)
-        );
-      }
+      const cat = resolveCategory(act);
+      dailyMap[actDateStr].categories[cat] = Number(
+        (dailyMap[actDateStr].categories[cat] + act.co2).toFixed(2)
+      );
     }
   });
 
@@ -244,7 +243,7 @@ async function getDashboardData() {
   const nudge = generateNudge(weeklyTotal, weeklyTarget, categoryBreakdown, topActivities);
 
   // Recent 5 activities
-  const recentActivities = await Activity.find().sort({ date: -1, createdAt: -1 }).limit(5);
+  const recentActivities = await Activity.find(ownerFilter).sort({ date: -1, createdAt: -1 }).limit(5);
 
   return {
     stats: {
@@ -252,6 +251,7 @@ async function getDashboardData() {
       weeklyTotal,
       weeklyTarget,
       dailyTarget,
+      monthlyTarget: targetDoc.monthlyTarget || Number((dailyTarget * 30).toFixed(2)),
       todayTotal,
       todayActivitiesCount,
       remaining,
@@ -270,9 +270,11 @@ async function getDashboardData() {
     },
     trendData,
     categoryBreakdown: [
-      { name: 'Transport', value: categoryBreakdown.Transport, color: '#10B981' },
+      { name: 'Transport', value: categoryBreakdown.Transport, color: '#16A34A' },
       { name: 'Electricity', value: categoryBreakdown.Electricity, color: '#F59E0B' },
       { name: 'Food', value: categoryBreakdown.Food, color: '#064E3B' },
+      { name: 'Lifestyle', value: categoryBreakdown.Lifestyle, color: '#14B8A6' },
+      { name: 'Waste', value: categoryBreakdown.Waste, color: '#64748B' },
     ],
     nudge,
     recentActivities,

@@ -1,22 +1,25 @@
 const express = require('express');
 const router = express.Router();
 const Target = require('../models/Target');
+const { getOwnerFilter } = require('../middleware/auth');
 
 const DEFAULT_WEEKLY = 38.5;
 const DEFAULT_DAILY = 5.5;
+const DEFAULT_MONTHLY = 165;
 
-/**
- * GET /api/target
- * Returns current carbon limits (defaults to Daily: 5.5 kg CO₂e, Weekly: 38.5 kg CO₂e)
- */
 router.get('/', async (req, res, next) => {
   try {
-    let targetDoc = await Target.findOne();
+    const ownerFilter = getOwnerFilter(req);
+    let targetDoc = await Target.findOne(ownerFilter);
     if (!targetDoc) {
-      targetDoc = await Target.create({ weeklyTarget: DEFAULT_WEEKLY, dailyTarget: DEFAULT_DAILY });
-    } else if (targetDoc.weeklyTarget === 20.0 || !targetDoc.dailyTarget) {
-      targetDoc.weeklyTarget = DEFAULT_WEEKLY;
-      targetDoc.dailyTarget = DEFAULT_DAILY;
+      targetDoc = await Target.create({
+        userId: req.user?.id || null,
+        weeklyTarget: DEFAULT_WEEKLY,
+        dailyTarget: DEFAULT_DAILY,
+        monthlyTarget: DEFAULT_MONTHLY,
+      });
+    } else if (!targetDoc.dailyTarget) {
+      targetDoc.dailyTarget = Number((targetDoc.weeklyTarget / 7).toFixed(2)) || DEFAULT_DAILY;
       await targetDoc.save();
     }
 
@@ -25,6 +28,7 @@ router.get('/', async (req, res, next) => {
       data: {
         weeklyTarget: targetDoc.weeklyTarget,
         dailyTarget: targetDoc.dailyTarget || DEFAULT_DAILY,
+        monthlyTarget: targetDoc.monthlyTarget || Number(((targetDoc.dailyTarget || DEFAULT_DAILY) * 30).toFixed(2)),
         updatedAt: targetDoc.updatedAt,
       },
     });
@@ -33,17 +37,19 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-/**
- * PUT /api/target
- * Updates the weekly and/or daily targets in MongoDB
- */
 router.put('/', async (req, res, next) => {
   try {
-    const { weeklyTarget, dailyTarget } = req.body;
+    const { weeklyTarget, dailyTarget, monthlyTarget } = req.body;
+    const ownerFilter = getOwnerFilter(req);
 
-    let targetDoc = await Target.findOne();
+    let targetDoc = await Target.findOne(ownerFilter);
     if (!targetDoc) {
-      targetDoc = new Target({ weeklyTarget: DEFAULT_WEEKLY, dailyTarget: DEFAULT_DAILY });
+      targetDoc = new Target({
+        userId: req.user?.id || null,
+        weeklyTarget: DEFAULT_WEEKLY,
+        dailyTarget: DEFAULT_DAILY,
+        monthlyTarget: DEFAULT_MONTHLY,
+      });
     }
 
     if (weeklyTarget !== undefined) {
@@ -54,15 +60,18 @@ router.put('/', async (req, res, next) => {
           message: 'Weekly target must be a valid positive number greater than 0.',
         });
       }
-      if (numWeekly > 5000) {
+      if (numWeekly > 50000) {
         return res.status(400).json({
           success: false,
-          message: 'Weekly target cannot exceed 5,000 kg.',
+          message: 'Weekly target cannot exceed 50,000 kg.',
         });
       }
       targetDoc.weeklyTarget = numWeekly;
       if (dailyTarget === undefined) {
         targetDoc.dailyTarget = Number((numWeekly / 7).toFixed(2));
+      }
+      if (monthlyTarget === undefined) {
+        targetDoc.monthlyTarget = Number(((numWeekly / 7) * 30).toFixed(2));
       }
     }
 
@@ -74,15 +83,25 @@ router.put('/', async (req, res, next) => {
           message: 'Daily target must be a valid positive number greater than 0.',
         });
       }
-      if (numDaily > 1000) {
+      if (numDaily > 10000) {
         return res.status(400).json({
           success: false,
-          message: 'Daily target cannot exceed 1,000 kg.',
+          message: 'Daily target cannot exceed 10,000 kg.',
         });
       }
       targetDoc.dailyTarget = numDaily;
       if (weeklyTarget === undefined) {
         targetDoc.weeklyTarget = Number((numDaily * 7).toFixed(2));
+      }
+      if (monthlyTarget === undefined) {
+        targetDoc.monthlyTarget = Number((numDaily * 30).toFixed(2));
+      }
+    }
+
+    if (monthlyTarget !== undefined) {
+      const numMonthly = Number(monthlyTarget);
+      if (!isNaN(numMonthly) && isFinite(numMonthly) && numMonthly > 0) {
+        targetDoc.monthlyTarget = numMonthly;
       }
     }
 
@@ -94,6 +113,7 @@ router.put('/', async (req, res, next) => {
       data: {
         weeklyTarget: targetDoc.weeklyTarget,
         dailyTarget: targetDoc.dailyTarget,
+        monthlyTarget: targetDoc.monthlyTarget,
         updatedAt: targetDoc.updatedAt,
       },
     });

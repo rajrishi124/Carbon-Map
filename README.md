@@ -37,8 +37,8 @@ Every day, individual decisions — how we commute, the electricity we power our
    - **Bus**: `0.08 kg CO₂ / km`
    - **Flight**: `0.25 kg CO₂ / km`
    - **Electricity**: `0.80 kg CO₂ / kWh`
-   - **Vegetarian Meal**: `0.50 kg CO₂ / meal`
-   - **Non-Vegetarian Meal**: `2.00 kg CO₂ / meal`
+   - **Vegetarian Meal**: `1.00 kg CO₂ / meal` (CarbonMap baseline)
+   - **Non-Vegetarian Meal**: `2.50 kg CO₂ / meal` (CarbonMap baseline)
    Every value is computed strictly on the backend to 2 decimal places. Frontend CO₂ values are never trusted.
 
 3. **Professional Dashboard**:

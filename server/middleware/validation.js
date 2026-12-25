@@ -14,7 +14,7 @@ function validateActivityInput(req, res, next) {
   if (!definition) {
     return res.status(400).json({
       success: false,
-      message: `Invalid activity type "${type}". Allowed types: Car Travel, Bus Travel, Flight, Electricity, Vegetarian Meal, Non-Vegetarian Meal.`,
+      message: `Invalid activity type "${type}". Check /api/emission-factors for supported activities.`,
     });
   }
 

@@ -1,26 +1,37 @@
 const express = require('express');
 const router = express.Router();
 const { getDashboardData } = require('../services/dashboardService');
+const { getAdvancedAnalytics } = require('../services/analyticsService');
 
 /**
  * GET /api/dashboard
- * Returns aggregated statistics:
- * - Total CO₂ (all activities)
- * - This Week CO₂ (Monday to Sunday)
- * - Weekly Target & remaining
- * - Week info & progress (Day X of 7)
- * - Daily trend data (Mon - Sun)
- * - Category breakdown (Transport, Electricity, Food)
- * - DP1 Nudge status & personalized recommendations
- * - Recent activities
+ * Returns legacy dashboard metrics plus optional analytics summary.
  */
 router.get('/', async (req, res, next) => {
   try {
-    const data = await getDashboardData();
-    res.json({
-      success: true,
-      data,
+    const userId = req.user?.id || null;
+    const data = await getDashboardData({ userId });
+    res.json({ success: true, data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * GET /api/dashboard/analytics
+ * Query: period (today|7d|30d|month|year|custom), startDate, endDate, category
+ */
+router.get('/analytics', async (req, res, next) => {
+  try {
+    const { period = '30d', startDate, endDate, category = 'All' } = req.query;
+    const data = await getAdvancedAnalytics({
+      userId: req.user?.id || null,
+      period,
+      startDate,
+      endDate,
+      category,
     });
+    res.json({ success: true, data });
   } catch (error) {
     next(error);
   }

@@ -8,7 +8,7 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "seed": "node seedDemo.js",
-    "test": "node test/calculator.test.js"
+    "test": "node test/calculator.test.js && node test/routes.test.js && node test/chat.test.js && node test/platform.test.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

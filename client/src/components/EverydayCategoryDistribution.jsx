@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
-import { Layers, Calendar, CheckCircle2, AlertCircle, Info } from 'lucide-react';
+import { Layers } from 'lucide-react';
 import { formatCo2, toLocalDateStr } from '../utils/formatters';
 
 const CATEGORY_COLORS = {
@@ -9,26 +9,24 @@ const CATEGORY_COLORS = {
   Food: '#064E3B',        // Forest Green
 };
 
+function DailyPieTooltip({ active, payload, dayTotal }) {
+  if (active && payload && payload.length) {
+    const data = payload[0];
+    const pct = dayTotal > 0 ? ((data.value / dayTotal) * 100).toFixed(0) : 0;
+    return (
+      <div className="bg-slate-900 text-white px-2.5 py-1.5 rounded-lg shadow-xl text-[11px] border border-slate-800 z-50 pointer-events-none">
+        <p className="font-semibold text-slate-200">{data.name}</p>
+        <p className="text-emerald-400 font-bold">
+          {formatCo2(data.value)} kg ({pct}%)
+        </p>
+      </div>
+    );
+  }
+  return null;
+}
+
 export default function EverydayCategoryDistribution({ trendData = [], dailyLimit = 5.5 }) {
-  const [activeDay, setActiveDay] = useState(null);
-
   const todayDateStr = toLocalDateStr(new Date());
-
-  const CustomTooltip = ({ active, payload, dayTotal }) => {
-    if (active && payload && payload.length) {
-      const data = payload[0];
-      const pct = dayTotal > 0 ? ((data.value / dayTotal) * 100).toFixed(0) : 0;
-      return (
-        <div className="bg-slate-900 text-white px-2.5 py-1.5 rounded-lg shadow-xl text-[11px] border border-slate-800 z-50 pointer-events-none">
-          <p className="font-semibold text-slate-200">{data.name}</p>
-          <p className="text-emerald-400 font-bold">
-            {formatCo2(data.value)} kg ({pct}%)
-          </p>
-        </div>
-      );
-    }
-    return null;
-  };
 
   return (
     <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-card">
@@ -90,9 +88,7 @@ export default function EverydayCategoryDistribution({ trendData = [], dailyLimi
 
           return (
             <div
-              key={d.day}
-              onMouseEnter={() => setActiveDay(d.day)}
-              onMouseLeave={() => setActiveDay(null)}
+              key={d.date || d.day}
               className={`relative rounded-xl p-3.5 border transition-all duration-200 flex flex-col justify-between ${
                 isToday
                   ? 'bg-emerald-50/40 border-emerald-300 ring-2 ring-emerald-500/20 shadow-sm'
@@ -105,7 +101,7 @@ export default function EverydayCategoryDistribution({ trendData = [], dailyLimi
                   <div className="flex items-center gap-1.5">
                     <span className="font-extrabold text-xs text-slate-900">{d.day}</span>
                     {isToday && (
-                      <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold bg-emerald-600 text-white uppercase tracking-wider">
+                      <span className="px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-emerald-600 text-white uppercase tracking-wider">
                         Today
                       </span>
                     )}
@@ -123,7 +119,7 @@ export default function EverydayCategoryDistribution({ trendData = [], dailyLimi
                         ? 'bg-rose-100 text-rose-700'
                         : 'bg-emerald-100 text-emerald-800'
                     }`}
-                    title={isOverLimit ? `Exceeded 5.5 kg limit` : `Under 5.5 kg limit`}
+                    title={isOverLimit ? `Exceeded ${formatCo2(dailyLimit)} kg limit` : `Under ${formatCo2(dailyLimit)} kg limit`}
                   >
                     {isOverLimit ? 'Over' : 'OK'}
                   </span>
@@ -137,7 +133,7 @@ export default function EverydayCategoryDistribution({ trendData = [], dailyLimi
               {/* Donut Pie Chart Container */}
               <div className="h-28 my-1 relative flex items-center justify-center">
                 {!hasData ? (
-                  <div className="w-18 h-18 rounded-full border-2 border-dashed border-slate-200 flex flex-col items-center justify-center text-center">
+                  <div className="w-20 h-20 rounded-full border-2 border-dashed border-slate-200 flex flex-col items-center justify-center text-center">
                     <span className="text-[10px] text-slate-400 font-semibold">0.00</span>
                     <span className="text-[8px] text-slate-300">kg CO₂</span>
                   </div>
@@ -145,7 +141,7 @@ export default function EverydayCategoryDistribution({ trendData = [], dailyLimi
                   <>
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
-                        <Tooltip content={<CustomTooltip dayTotal={dayCo2} />} />
+                        <Tooltip content={<DailyPieTooltip dayTotal={dayCo2} />} />
                         <Pie
                           data={dayChartData}
                           innerRadius={30}
@@ -180,7 +176,7 @@ export default function EverydayCategoryDistribution({ trendData = [], dailyLimi
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="text-slate-500 flex items-center gap-1">
                         <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
-                        Car/Bus
+                        Transport
                       </span>
                       <span className="font-semibold text-slate-800">
                         {formatCo2(transportVal)}

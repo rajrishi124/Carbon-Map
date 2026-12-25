@@ -41,7 +41,7 @@ export default function NudgeBanner({ nudge = null }) {
             {supportiveText}
           </p>
 
-          <div className="p-3 sm:p-3.5 rounded-xl bg-white/10 backdrop-blur-xs border border-white/10 text-xs sm:text-sm text-slate-100 flex items-start gap-2.5 mt-2">
+          <div className="p-3 sm:p-3.5 rounded-xl bg-white/10 backdrop-blur-sm border border-white/10 text-xs sm:text-sm text-slate-100 flex items-start gap-2.5 mt-2">
             <Sparkles className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
             <p className="leading-relaxed">
               <strong className="text-emerald-300">Actionable Suggestion: </strong>

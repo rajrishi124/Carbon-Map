@@ -106,7 +106,7 @@ export default function EcoCoach({ refreshTrigger }) {
             <div className="flex items-center gap-1.5 text-emerald-800 font-medium">
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
               <span>
-                Deterministic calculations are authoritative (factors: 0.20 car, 0.08 bus, 0.25 flight, 0.80 electricity, 0.50/2.00 meals).
+                Deterministic calculations are authoritative (factors: 0.20 car, 0.08 bus, 0.25 flight, 0.80 electricity, 1.00/2.50 meals).
               </span>
             </div>
             {advice?.potentialWeeklySavingsKg > 0 && (

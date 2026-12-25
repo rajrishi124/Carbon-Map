@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import {
   TreePine,
+  Leaf,
   ArrowRight,
   ArrowLeft,
   CheckCircle2,
@@ -234,7 +235,7 @@ export default function PlantTreeCard() {
           </div>
 
           {/* ================= PAGE 2: PAYMENT SWIPE VIEW ================= */}
-          <div className="w-1/2 p-5 flex flex-col justify-between shrink-0 relative z-10 bg-slate-950/80 backdrop-blur-xs">
+          <div className="w-1/2 p-5 flex flex-col justify-between shrink-0 relative z-10 bg-slate-950/80 backdrop-blur-sm">
             <div>
               {/* Back button & Title */}
               <div className="flex items-center justify-between gap-2 mb-2">

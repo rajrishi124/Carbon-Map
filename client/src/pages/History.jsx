@@ -1,71 +1,66 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  History as HistoryIcon,
-  Filter,
-  Calendar,
-  Layers,
-  PlusCircle,
-  Database,
-  ArrowUpDown,
-  CheckCircle2,
-  Trash2,
-} from 'lucide-react';
+import { History as HistoryIcon, Filter, PlusCircle, Search, ChevronLeft, ChevronRight, X, Save } from 'lucide-react';
 import { api } from '../services/api';
+import { useToast } from '../context/ToastContext';
 import ActivityTable from '../components/ActivityTable';
-import LoadingState from '../components/LoadingState';
-import { formatCo2 } from '../utils/formatters';
-
-const ACTIVITY_FILTER_OPTIONS = [
-  { value: 'all', label: 'All Activities' },
-  { value: 'car', label: 'Car' },
-  { value: 'bike', label: 'Bike/Motorcycle' },
-  { value: 'bus', label: 'Bus' },
-  { value: 'train', label: 'Train/Metro' },
-  { value: 'flight', label: 'Flight' },
-  { value: 'lpg', label: 'LPG' },
-  { value: 'electricity', label: 'Electricity' },
-  { value: 'wood', label: 'Wood/Firewood' },
-  { value: 'coal', label: 'Coal' },
-  { value: 'veg_meal', label: 'Vegetarian Meal' },
-  { value: 'non_veg_meal', label: 'Non-Vegetarian Meal' },
-];
+import { PageSkeleton, ErrorPanel, EmptyPanel } from '../components/ui/Primitives';
+import { ACTIVITY_CONFIG, formatCo2, toLocalDateStr } from '../utils/formatters';
 
 const PERIOD_OPTIONS = [
   { value: '', label: 'All Time' },
   { value: 'today', label: 'Today' },
-  { value: 'week', label: 'This Week' },
+  { value: '7d', label: 'Last 7 Days' },
+  { value: 'week', label: 'This Week (Mon–Sun)' },
+  { value: '30d', label: 'Last 30 Days' },
   { value: 'month', label: 'This Month' },
+  { value: 'year', label: 'This Year' },
   { value: 'custom', label: 'Custom Range' },
 ];
 
 export default function History() {
+  const { showToast } = useToast();
   const [activities, setActivities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Filter state
+  const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedType, setSelectedType] = useState('all');
   const [selectedPeriod, setSelectedPeriod] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+  const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [sort, setSort] = useState('date_desc');
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
 
-  const [toastMsg, setToastMsg] = useState('');
   const [isDeletingId, setIsDeletingId] = useState(null);
+  const [editing, setEditing] = useState(null);
 
-  const showToast = (msg) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg(''), 4000);
-  };
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(t);
+  }, [search]);
 
   const fetchActivities = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-
-      const params = {};
+      if (selectedPeriod === 'custom' && startDate && endDate && startDate > endDate) {
+        setActivities([]);
+        setError('Start date cannot be after end date.');
+        return;
+      }
+      const params = {
+        page,
+        limit: 20,
+        sort,
+      };
+      if (selectedCategory !== 'All') params.category = selectedCategory;
       if (selectedType !== 'all') params.type = selectedType;
-
+      if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
       if (selectedPeriod === 'custom') {
         if (startDate) params.startDate = startDate;
         if (endDate) params.endDate = endDate;
@@ -74,16 +69,19 @@ export default function History() {
       }
 
       const res = await api.getActivities(params);
-      if (res.success) {
+      if (res?.success && Array.isArray(res.data)) {
         setActivities(res.data);
+        setTotalPages(res.totalPages || 1);
+        setTotalCount(res.totalCount ?? res.data.length);
+      } else {
+        setError(res?.message || 'Failed to load activity history.');
       }
     } catch (err) {
-      console.error('Error fetching activities:', err);
-      setError('Failed to load activity history. Please try again.');
+      setError(err.message || 'Failed to load activity history.');
     } finally {
       setLoading(false);
     }
-  }, [selectedType, selectedPeriod, startDate, endDate]);
+  }, [selectedCategory, selectedType, selectedPeriod, startDate, endDate, debouncedSearch, sort, page]);
 
   useEffect(() => {
     fetchActivities();
@@ -93,190 +91,199 @@ export default function History() {
     try {
       setIsDeletingId(id);
       const res = await api.deleteActivity(id);
-      if (res.success) {
-        showToast('Activity deleted successfully.');
-        setActivities((prev) => prev.filter((act) => act._id !== id));
+      if (res?.success) {
+        showToast('Activity deleted successfully.', 'success');
+        await fetchActivities();
+      } else {
+        showToast(res?.message || 'Failed to delete activity.', 'error');
       }
     } catch (err) {
-      showToast('Failed to delete activity.');
+      showToast(err.message || 'Failed to delete activity.', 'error');
     } finally {
       setIsDeletingId(null);
+    }
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!editing) return;
+    try {
+      const res = await api.updateActivity(editing._id, {
+        type: editing.type,
+        quantity: Number(editing.quantity),
+        date: editing.dateInput,
+        note: editing.note,
+      });
+      if (res?.success) {
+        showToast(res.message || 'Activity updated!', 'success');
+        setEditing(null);
+        await fetchActivities();
+      }
+    } catch (err) {
+      showToast(err.message || 'Failed to update activity.', 'error');
     }
   };
 
   const totalFilteredCo2 = activities.reduce((acc, curr) => acc + (curr.co2 || 0), 0);
 
   return (
-    <div className="space-y-6 pb-16">
-      {/* Toast */}
-      {toastMsg && (
-        <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2.5 text-xs font-semibold animate-in slide-in-from-bottom-5 border border-slate-700">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-          <span>{toastMsg}</span>
-        </div>
-      )}
-
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200/60">
+    <div className="space-y-6 pb-12">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
         <div>
-          <div className="flex items-center gap-2 mb-1">
+          <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
             <HistoryIcon className="w-6 h-6 text-emerald-600" />
-            <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
-              Activity History & Filters
-            </h1>
-          </div>
-          <p className="text-xs sm:text-sm text-slate-500">
-            Browse, filter, and audit all recorded environmental activities stored in MongoDB
+            Activity History
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            Browse, search, edit, filter, and audit all logged activities with preserved factor versions.
           </p>
         </div>
-
-        <Link
-          to="/log-activity"
-          className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-600/20 flex items-center gap-1.5 transition-all self-start sm:self-auto"
-        >
-          <PlusCircle className="w-4 h-4" />
-          <span>Log Activity</span>
+        <Link to="/calculator" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm self-start sm:self-auto">
+          <PlusCircle className="w-4 h-4" /> Log Activity
         </Link>
       </div>
 
-      {/* Filter Controls Bar */}
-      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-card space-y-4">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600">
-          <Filter className="w-4 h-4 text-emerald-600" />
-          <span>Filter Parameters</span>
+      {/* Filters */}
+      <div className="climate-card p-4 sm:p-5 space-y-4">
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+          <Filter className="w-4 h-4 text-emerald-600" /> Filter & Sort
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {/* Filter: Activity Type */}
-          <div>
-            <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-              Activity Type
-            </label>
-            <select
-              value={selectedType}
-              onChange={(e) => setSelectedType(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium text-slate-800"
-            >
-              {ACTIVITY_FILTER_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+            <input type="text" placeholder="Search notes..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} className="input-field pl-9 text-xs" />
           </div>
-
-          {/* Filter: Period */}
-          <div>
-            <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-              Date Period
-            </label>
-            <select
-              value={selectedPeriod}
-              onChange={(e) => setSelectedPeriod(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium text-slate-800"
-            >
-              {PERIOD_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Custom Date Range if selected */}
-          {selectedPeriod === 'custom' && (
-            <>
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                  Start Date
-                </label>
-                <input
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-slate-800"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                  End Date
-                </label>
-                <input
-                  type="date"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-slate-800"
-                />
-              </div>
-            </>
-          )}
+          <select value={selectedCategory} onChange={(e) => { setSelectedCategory(e.target.value); setPage(1); }} className="input-field text-xs">
+            <option value="All">All Categories</option>
+            <option value="Transport">Transport</option>
+            <option value="Electricity">Electricity</option>
+            <option value="Food">Food</option>
+            <option value="Lifestyle">Lifestyle</option>
+            <option value="Waste">Waste</option>
+          </select>
+          <select value={selectedType} onChange={(e) => { setSelectedType(e.target.value); setPage(1); }} className="input-field text-xs">
+            <option value="all">All Activity Types</option>
+            {Object.values(ACTIVITY_CONFIG).map((cfg) => (
+              <option key={cfg.key} value={cfg.key}>{cfg.label}</option>
+            ))}
+          </select>
+          <select value={selectedPeriod} onChange={(e) => { setSelectedPeriod(e.target.value); setPage(1); }} className="input-field text-xs">
+            {PERIOD_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>{opt.label}</option>
+            ))}
+          </select>
+          <select value={sort} onChange={(e) => setSort(e.target.value)} className="input-field text-xs">
+            <option value="date_desc">Newest First</option>
+            <option value="date_asc">Oldest First</option>
+            <option value="co2_desc">Highest CO₂e</option>
+            <option value="co2_asc">Lowest CO₂e</option>
+          </select>
         </div>
 
-        {/* Filter Summary Pill */}
-        <div className="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+        {selectedPeriod === 'custom' && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md">
+            <input type="date" value={startDate} onChange={(e) => { setStartDate(e.target.value); setPage(1); }} className="input-field text-xs" />
+            <input type="date" value={endDate} onChange={(e) => { setEndDate(e.target.value); setPage(1); }} className="input-field text-xs" />
+          </div>
+        )}
+
+        <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2">
-            <span className="text-slate-500">Showing:</span>
-            <span className="font-bold text-slate-900">
-              {activities.length} {activities.length === 1 ? 'activity' : 'activities'}
-            </span>
-            {(selectedType !== 'all' || selectedPeriod) && (
+            <span className="text-slate-500">Showing {activities.length} of <strong>{totalCount}</strong> records</span>
+            {(selectedCategory !== 'All' || selectedType !== 'all' || selectedPeriod || search) && (
               <button
-                onClick={() => {
-                  setSelectedType('all');
-                  setSelectedPeriod('');
-                  setStartDate('');
-                  setEndDate('');
-                }}
-                className="text-emerald-700 hover:text-emerald-800 font-semibold underline text-[11px]"
+                type="button"
+                onClick={() => { setSelectedCategory('All'); setSelectedType('all'); setSelectedPeriod(''); setStartDate(''); setEndDate(''); setSearch(''); setPage(1); }}
+                className="text-emerald-700 dark:text-emerald-400 font-semibold underline text-[11px]"
               >
                 Reset Filters
               </button>
             )}
           </div>
-
-          <div className="flex items-center gap-1.5">
-            <span className="text-slate-500">Filtered Total:</span>
-            <span className="font-bold text-emerald-800 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-md font-mono">
-              {formatCo2(totalFilteredCo2)} kg CO₂
-            </span>
-          </div>
+          <span className="font-mono font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-2.5 py-0.5 rounded-md">
+            Page Total: {formatCo2(totalFilteredCo2)} kg CO₂e
+          </span>
         </div>
       </div>
 
-      {/* Content area */}
       {loading ? (
-        <LoadingState message="Fetching activity records from MongoDB..." />
+        <PageSkeleton />
       ) : error ? (
-        <div className="p-6 bg-rose-50 border border-rose-200 rounded-2xl text-center">
-          <p className="text-xs font-semibold text-rose-700">{error}</p>
-          <button
-            onClick={fetchActivities}
-            className="mt-3 px-4 py-1.5 bg-rose-600 text-white rounded-xl text-xs font-bold"
-          >
-            Retry
-          </button>
-        </div>
+        <ErrorPanel message={error} onRetry={fetchActivities} />
       ) : activities.length === 0 ? (
-        <div className="p-12 bg-white rounded-2xl border border-slate-200/80 text-center shadow-card max-w-lg mx-auto">
-          <p className="text-sm font-bold text-slate-800 mb-1">No activities found</p>
-          <p className="text-xs text-slate-500 mb-4">
-            Try adjusting your type or date filter criteria, or log a new activity.
-          </p>
-          <Link
-            to="/log-activity"
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold"
-          >
-            <PlusCircle className="w-4 h-4" />
-            <span>Log Activity</span>
-          </Link>
-        </div>
-      ) : (
-        <ActivityTable
-          activities={activities}
-          onDeleteActivity={handleDeleteActivity}
-          isDeletingId={isDeletingId}
+        <EmptyPanel
+          icon={HistoryIcon}
+          title="No activities found"
+          description="Try adjusting your filters or log a new activity in Carbon Calculator."
+          action={
+            <Link to="/calculator" className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold">
+              <PlusCircle className="w-4 h-4" /> Log Activity
+            </Link>
+          }
         />
+      ) : (
+        <>
+          <ActivityTable
+            activities={activities}
+            onDeleteActivity={handleDeleteActivity}
+            onEditActivity={(act) => setEditing({ ...act, dateInput: toLocalDateStr(act.date) })}
+            isDeletingId={isDeletingId}
+          />
+          {totalPages > 1 && (
+            <div className="flex items-center justify-center gap-3 pt-2 text-xs">
+              <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 disabled:opacity-40">
+                <ChevronLeft className="w-3.5 h-3.5" /> Prev
+              </button>
+              <span className="font-semibold text-slate-600 dark:text-slate-300">Page {page} of {totalPages}</span>
+              <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 disabled:opacity-40">
+                Next <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Edit Activity Modal */}
+      {editing && (
+        <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm" role="dialog" aria-modal="true">
+          <form onSubmit={handleSaveEdit} className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-700 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">Edit Activity</h3>
+              <button type="button" onClick={() => setEditing(null)} className="text-slate-400 hover:text-slate-600"><X className="w-4 h-4" /></button>
+            </div>
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="block font-bold mb-1">Activity Type</label>
+                <select value={editing.type} onChange={(e) => setEditing({ ...editing, type: e.target.value })} className="input-field text-xs">
+                  {Object.values(ACTIVITY_CONFIG).map((cfg) => (
+                    <option key={cfg.key} value={cfg.key}>{cfg.label} ({cfg.unit})</option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block font-bold mb-1">Quantity</label>
+                  <input required type="number" step="any" min="0.01" value={editing.quantity} onChange={(e) => setEditing({ ...editing, quantity: e.target.value })} className="input-field text-xs" />
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">Date</label>
+                  <input required type="date" value={editing.dateInput} onChange={(e) => setEditing({ ...editing, dateInput: e.target.value })} className="input-field text-xs" />
+                </div>
+              </div>
+              <div>
+                <label className="block font-bold mb-1">Note</label>
+                <input type="text" maxLength={250} value={editing.note || ''} onChange={(e) => setEditing({ ...editing, note: e.target.value })} className="input-field text-xs" />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setEditing(null)} className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300">Cancel</button>
+              <button type="submit" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+                <Save className="w-3.5 h-3.5" /> Save Changes
+              </button>
+            </div>
+          </form>
+        </div>
       )}
     </div>
   );
