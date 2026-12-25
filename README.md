@@ -1,257 +1,161 @@
 # CarbonMap
-### Personal Carbon Footprint Tracker
+### Advanced Personal Carbon Tracking & Sustainability Platform
 
 **Tagline:** *"Map your impact. Make better choices."*
 
-**Supporting Vision:** *Track everyday activities, understand your carbon footprint, and discover practical ways to reduce your impact.*
+**Supporting Vision:** *Track everyday activities, understand your carbon footprint, simulate lower-emission choices, and reach practical sustainability goals.*
 
 **HACKATHON ID:** `AZIS-FGXF58`
 
 ---
 
-## 1. Problem Statement
+## 1. Overview
 
-Every day, individual decisions — how we commute, the electricity we power our appliances with, and the food we consume — directly drive global greenhouse gas emissions. However, carbon emissions remain abstract and invisible in everyday life. Most people have no intuitive gauge of how a 10 km car commute compares to a train ride, or how simple dietary changes influence their personal contribution to climate change.
-
-## 2. Solution: CarbonMap
-
-**CarbonMap** is a polished climate-tech SaaS web application designed to turn daily human choices into measurable, visible, and actionable carbon metrics. By coupling deterministic, scientific emission factors with intuitive visual analytics and intelligent AI-powered coaching, CarbonMap transforms complex environmental accounting into practical, habit-forming daily sustainability.
+**CarbonMap** turns everyday choices — transport, electricity, food, lifestyle spending, and waste — into transparent, measurable, and actionable carbon metrics (`kg CO₂e`). It combines a deterministic, versioned backend calculation engine with modern analytics, interactive planning tools, goal tracking, optional AI coaching, and offline-friendly PWA support.
 
 ---
 
-## 3. Five Core Features
+## 2. Final Navigation & Features
 
-1. **Log an Activity**:
-   A streamlined, responsive logging interface supporting six everyday activities:
-   - **Car Travel** (km)
-   - **Bus Travel** (km)
-   - **Flight** (km)
-   - **Electricity** (kWh)
-   - **Vegetarian Meal** (meals)
-   - **Non-Vegetarian Meal** (meals)
-   Includes dynamic unit switching, instant transparent calculation previews, and user notes.
-
-2. **Deterministic CO₂ Calculation**:
-   A dedicated backend calculation engine enforcing official hackathon emission factors:
-   - **Car**: `0.20 kg CO₂ / km`
-   - **Bus**: `0.08 kg CO₂ / km`
-   - **Flight**: `0.25 kg CO₂ / km`
-   - **Electricity**: `0.80 kg CO₂ / kWh`
-   - **Vegetarian Meal**: `1.00 kg CO₂ / meal` (CarbonMap baseline)
-   - **Non-Vegetarian Meal**: `2.50 kg CO₂ / meal` (CarbonMap baseline)
-   Every value is computed strictly on the backend to 2 decimal places. Frontend CO₂ values are never trusted.
-
-3. **Professional Dashboard**:
-   A modern climate-tech dashboard featuring:
-   - **4 Core KPI Stat Cards**: Total CO₂, This Week (Mon–Sun), Weekly Target, Remaining allowance.
-   - **Carbon Trend Chart**: Interactive Recharts daily area chart across Monday through Sunday.
-   - **Category Breakdown Chart**: Donut chart segmenting Transport, Electricity, and Food.
-   - **Quick Demo Data Loader**: Enables evaluators to instantly experience a populated dashboard.
-
-4. **Carbon Limits & Target**:
-   Persistent daily and weekly carbon limits (stored in MongoDB, default Daily Limit: `5.50 kg CO₂e`, Weekly Limit: `38.50 kg CO₂e`). Dynamic progress visualization tracks percentage consumed, remaining budget, and switches visual states (Normal, Near Target, Exceeded). Pacing updates immediately when activities are logged or deleted.
-
-5. **History & Multi-Parameter Filter**:
-   Full audit trail of logged activities in a responsive table and mobile card layout.
-   - Filter by **Activity Type** (All, Car, Bus, Flight, Electricity, Vegetarian, Non-Vegetarian).
-   - Filter by **Date Period** (All Time, Today, This Week, This Month, Custom Date Range).
-   - Delete confirmation modal with immediate recalculation of all dashboard metrics.
+- **Dashboard (`/`)**: Three tabs — **Overview** (live clock, DP1 supportive nudge, 8 real KPI cards, Mon–Sun area chart, category donut, 7-day everyday breakdown, Eco Coach, Plant Tree card), **Carbon Analytics** (period/category filters, daily line chart, monthly comparison bar chart, 5-category donut, budget ring, 6-month activity heatmap), and **Smart Insights** (highest category, largest increase, best improvement, predicted month-end, recommended action).
+- **Explore Map (`/map`)**: Interactive SVG coordinate map with **Carbon Heatmap**, **Green Locations**, **Air Quality** (explicitly distinct from CO₂e), and **Route Planner** tabs; zoom/fullscreen controls, layer filtering, search, explicit-permission geolocation, private saved locations, and location comparison.
+- **Carbon Calculator (`/calculator`)**: Versioned factor registry (`v2.0.0`) across **Transportation**, **Electricity** (with regional grid overrides), **Food**, **Lifestyle**, **Waste**, and a privacy-first local **Receipt Scanner** (file type/size validation, optional browser `TextDetector` OCR, manual line-item review, no server image retention). Supports unit conversion (`km`/`mi`, `kWh`/`MWh`, `kg`/`lb`, etc.), recurring entries, DP2 absurd-input rejection, and offline queueing.
+- **What-If Simulator (`/simulator`)**: **Create Scenario**, **Compare Scenarios**, and **Saved Scenarios** tabs. Uses sequential/multiplicative emission pools to prevent double-counting overlapping levers (remote work, EVs, transit, cycling, efficiency, solar, plant-rich meals, food waste, shopping, recycling). Converts any saved scenario directly into a monthly goal.
+- **AI Carbon Advisor (`/advisor`)**: Offline rule-based recommendation engine (save, mark done, convert to goal) plus an optional consent-gated **Conversational Assistant** powered by Google Gemini (API key kept strictly server-side).
+- **Goals & Budgets (`/goals`)**: Daily, weekly, monthly, annual, and category-specific budgets with progress rings, exhaustion date projections, complete/archive/delete actions, and deduplicated threshold alerts at `50%`, `75%`, `90%`, and `100%`.
+- **Green Challenges (`/challenges`)**: **Challenges**, **Achievements**, **Virtual Forest** (symbolic SVG rewards — explicitly not real tree planting or offsets), and opt-in **Leaderboard** with duplicate-claim protection.
+- **Activity History (`/history`)**: Search, category/type/date filters (`today`, `7d`, `week`, `30d`, `month`, `year`, `custom`), sorting, pagination, edit modal (recalculates CO₂e with preserved factor versions), and delete confirmation.
+- **Reports (`/reports`)**: Weekly, monthly, annual, custom, and category-specific report previews matching dashboard data, CSV export, print-friendly PDF layout, calculation methodology/sources, and report history.
+- **Notifications (`/notifications`)**: In-app alert center with unread badge, budget/spike scanning, mark read/all read, and duplicate alert prevention.
+- **Settings (`/settings`)**: Optional account registration/login/logout/password reset, profile & unit/region/currency preferences, Light/Dark/System theme, privacy & AI consent toggles, JSON data export, account deletion with confirmation, and a 7-step skippable onboarding wizard.
+- **Legacy routes preserved:** `/log-activity` → Carbon Calculator, `/routes` → Route Planner, `/chat` → AI Routine Chatbot.
 
 ---
 
-## 4. Hackathon Decision Points
+## 3. Core Design Decisions
 
-### DP1 — The Nudge
-- **Decision:** **Encourage + Inform + Suggest** (Never shame or block the user).
-- **Implementation:** When the weekly target is exceeded, CarbonMap displays a supportive banner: *"You're above your weekly carbon target. That's okay — small changes can still make a difference."* It analyzes the user's highest emission contributor for the week to give tailored, realistic alternatives (e.g. carpooling or swapping a meal) rather than penalizing or disabling logging.
-
-### DP2 — Absurd Input
-- **Decision:** **Reject obviously unrealistic inputs** on both frontend and backend.
-- **Thresholds:**
-  - Car: max `2,000 km` per entry
-  - Bus: max `1,000 km` per entry
-  - Flight: max `20,000 km` per entry
-  - Electricity: max `5,000 kWh` per entry
-  - Meals: max `50 meals` per entry
-- **Behavior:** Entering an extreme number (e.g., `500,000 km`) triggers an alert modal: *"This value looks unusually high. Please check the distance before saving this activity"* with **Cancel** and **Edit Value** options. The backend validation middleware enforces this rule, returning HTTP 400.
-
-### DP3 — The Week
-- **Decision:** **Monday 00:00 through Sunday 23:59 (Local Time)**.
-- **Implementation:** Adheres to the ISO standard work-week cycle. Used uniformly across queries, charts, targets, and history. Displays explicit mid-week progress (e.g. *"Wednesday • Day 3 of 7 • 12.40 / 20.00 kg (62%)"*).
+- **DP1 — The Nudge:** **Encourage + Inform + Suggest** (never shame or block logging). Exceeding the target triggers a supportive banner with actionable suggestions based on the user's highest emitting category.
+- **DP2 — Absurd Input:** Unrealistic entries (e.g., `500,000 km` car trip) are rejected on both frontend and backend with HTTP `400` and clear maximum thresholds (e.g., Car `2,000 km`, Bus `1,000 km`, Flight `20,000 km`, Electricity `5,000 kWh`, Meals `50 meals`).
+- **DP3 — The Week:** Strict **Monday 00:00:00 → Sunday 23:59:59 (Local Time)** ISO week cycle used consistently across queries, charts, budgets, and reports.
 
 ---
 
-## 5. AI Feature — Eco Coach
+## 4. Emission Factors & Methodology
 
-**CarbonMap Eco Coach** delivers personalized reduction strategies based on your actual logged activities:
-- Analyzes weekly category proportions (e.g., *"Your transport activities make up 64% of your footprint this week"*).
-- Calculates tangible impact (e.g., *"Replacing one 10 km car trip with a bus trip saves ~1.20 kg CO₂"*).
-- **Authoritative Source of Truth:** AI never calculates official CO₂ numbers; it interprets deterministically verified numbers.
-- **Intelligent Fallback:** If `AI_API_KEY` is not provided, a deterministic fallback engine generates contextual advice directly from MongoDB stats, ensuring 100% functionality without external API failures.
+Registry Version **`2.0.0`** — see [EMISSION_FACTORS.md](EMISSION_FACTORS.md) for full details.
 
----
+$$\text{Emissions (kg CO}_2\text{e)} = \text{Activity Quantity (base unit)} \times \text{Applicable Emission Factor}$$
 
-## 6. Technology Stack
-
-- **Frontend:** React 18, Vite, Tailwind CSS, React Router v6, Recharts, Lucide React
-- **Backend:** Node.js, Express.js, REST API, Helmet, CORS
-- **Database:** MongoDB, Mongoose (with automated In-Memory MongoDB fallback for zero-friction local grading)
-- **AI Integration:** Google Gemini API / LLM-ready with deterministic local fallback
+- **`legacy-baseline` factors** (exact match to original CarbonMap specification):
+  - Car: `0.20 kg/km`, Bike/Motorcycle: `0.10 kg/km`, Bus: `0.08 kg/km`, Train/Metro: `0.04 kg/km`, Flight: `0.25 kg/km`
+  - Electricity: `0.80 kg/kWh`, LPG: `3.00 kg/kg`, Wood: `1.80 kg/kg`, Coal: `2.40 kg/kg`
+  - Vegetarian Meal: `1.00 kg/meal`, Non-Vegetarian Meal: `2.50 kg/meal`
+- **`reference-estimate` factors**: Extended transport (petrol/diesel/EV/cycling/walking), regional electricity grids (`IN`, `US`, `UK`, `EU`, `RENEWABLE`), food (`plant_based_meal`, `meat_beef`, `dairy`, `food_waste`), spend-based lifestyle screening estimates (`shopping`, `clothing`, `electronics`, `household`), and waste (`general_waste`, `recycling`, `composting`). Clearly labeled with source org, publication year, boundary, and uncertainty notes.
 
 ---
 
-## 7. Architecture
+## 5. Technology Stack & Architecture
 
-```
-User Browser (React 18 + Vite + Tailwind CSS)
-     │
-     ▼ REST API (JSON)
-Express.js Server (Port 5000)
- ├── Security & Validation Middleware (Helmet, CORS, DP2 Absurd Input Guard)
- ├── Deterministic Carbon Calculator (Hackathon Emission Factors)
- ├── Eco Coach Engine (AI / Smart Deterministic Fallback)
- └── Dashboard Aggregator (Mon–Sun Bounds & Category Rollups)
-     │
-     ▼ Mongoose ODM
-MongoDB Atlas / In-Memory MongoDB
- ├── activities collection
- └── targets collection
-```
+- **Frontend:** React 18, Vite 6 (route-based `React.lazy` code splitting), Tailwind CSS 3.4 (`darkMode: 'class'`), React Router 6, Recharts 2, Lucide React
+- **Backend:** Node.js, Express 4, Mongoose 8, Helmet 8, CORS, built-in `crypto` auth (`scrypt` + HMAC-SHA256), sliding-window rate limiter
+- **Database:** MongoDB Atlas (with automatic `mongodb-memory-server` fallback for local development when `MONGODB_URI` is empty)
+- **PWA & Offline:** Web App Manifest, SVG icon, `offline.html`, service worker (`sw.js` caches static shell only — never private `/api/` responses), and user-scoped offline activity queue with `clientSyncId` deduplication
+- **AI Integration:** Google Gemini API (server-side only, consent-gated) with offline deterministic fallbacks
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for full architecture notes.
 
 ---
 
-## 8. Authentication Notice
+## 6. Authentication Notice (Guest-First Mode)
 
-> **Authentication is intentionally not implemented because the hackathon requires graders to access all features without creating an account.**
->
-> Graders can immediately access the dashboard, log activities, set targets, and inspect history without any login, registration, or credentials.
-
-**Test Credentials:** *Not applicable — authentication is not implemented.*
+> **Authentication is optional.** Graders and new visitors can use the entire platform immediately without creating an account (`userId: null` guest scope). Signing up in **Settings** creates a private account (`scrypt` password hashing + HMAC-signed Bearer token) with isolated data ownership, full JSON export, and account deletion.
 
 ---
 
-## 9. Local Setup & Running Instructions
+## 7. Quick Start
 
 ### Prerequisites
-- Node.js (v18+ recommended, v24 verified)
-- npm (v9+)
+- Node.js 18+
+- npm 9+
 
-### Installation
-Clone or navigate to the repository root and run:
-
+### Install & Run
 ```bash
-# Install dependencies for both server and client
+# 1. Copy .env.example to .env and configure values (optional for local in-memory mode)
+# 2. Install server & client dependencies
 npm run install:all
-```
 
-### Running Locally
-
-You can launch both services easily:
-
-**Terminal 1 — Backend API:**
-```bash
-cd server
-npm start
-# Runs on http://localhost:5000
-```
-*(Note: If no `MONGODB_URI` is provided, an in-memory MongoDB database automatically boots up so you can test immediately with zero configuration!)*
-
-**Terminal 2 — Frontend Application:**
-```bash
-cd client
-npm run dev
-# Runs on http://localhost:5173
-```
-
-Now open your browser at **http://localhost:5173** to use CarbonMap.
-
-### Running Automated Calculator Tests
-```bash
+# 3. Run all automated unit tests (calculator, routes, chat, platform)
 npm test
-# Or from server directory:
-cd server && npm test
+
+# 4. Start backend API (http://localhost:5000)
+npm run start:server
+
+# 5. Start frontend dev server (http://localhost:5173, proxies /api -> :5000)
+npm run dev:client
+
+# Or build & preview production frontend (http://localhost:4173)
+npm --prefix client run build
+npm --prefix client run preview -- --port 4173
 ```
 
 ---
 
-## 10. Environment Variables
+## 8. Environment Variables
 
-Reference template available in `.env.example`:
+See [.env.example](.env.example):
 
 | Variable | Description | Default |
 | :--- | :--- | :--- |
 | `PORT` | Backend server port | `5000` |
-| `MONGODB_URI` | MongoDB Atlas connection string | In-Memory DB (if empty) |
-| `CLIENT_URL` | Allowed frontend origin for CORS | `http://localhost:5173` |
-| `AI_API_KEY` | (Optional) Gemini API Key for Eco Coach | Uses deterministic coach if empty |
-| `VITE_API_URL` | Frontend API endpoint | `http://localhost:5000/api` |
+| `NODE_ENV` | Runtime mode (`development` / `production`) | `development` |
+| `CLIENT_URL` | Allowed frontend origin for CORS | `http://localhost:5173` (plus `4173` allowed) |
+| `MONGODB_URI` | MongoDB connection string | In-Memory DB (if empty) |
+| `AUTH_SECRET` | Secret for HMAC auth tokens (min 32 chars in prod) | Ephemeral dev fallback |
+| `AI_API_KEY` | (Optional) Google Gemini API key | Offline rule-based fallback |
+| `ROUTING_API_KEY` | (Optional) External routing API key | Manual distance mode |
+| `AIR_QUALITY_API_KEY` | (Optional) External AQI API key | Honest unavailable state |
+| `VITE_API_URL` | Frontend API URL (in `client/.env`) | `/api` (Vite proxy) |
 
 ---
 
-## 11. REST API Endpoints
+## 9. REST API Summary
 
-| Method | Endpoint | Description |
+Full endpoint reference: [API_DOCUMENTATION.md](API_DOCUMENTATION.md)
+
+| Area | Base Path | Key Capabilities |
 | :--- | :--- | :--- |
-| `GET` | `/api/health` | Service health and uptime |
-| `GET` | `/api/dashboard` | Aggregated stats, trends, breakdown & nudge |
-| `GET` | `/api/activities` | List activities with filters (`type`, `period`, `startDate`, `endDate`) |
-| `GET` | `/api/activities/:id` | Retrieve single activity |
-| `POST` | `/api/activities` | Calculate & log new activity (with DP2 validation) |
-| `DELETE`| `/api/activities/:id` | Delete activity and trigger instant recalculation |
-| `GET` | `/api/target` | Retrieve current weekly carbon target |
-| `PUT` | `/api/target` | Update weekly carbon target in MongoDB |
-| `POST` | `/api/ai/eco-coach` | Get personalized reduction advice |
-| `POST` | `/api/demo/seed` | Seed realistic demo activities for current week |
-| `DELETE`| `/api/demo/clear` | Clear activities for fresh testing |
+| Health | `/api/health` | Service status & timestamp |
+| Auth & Profile | `/api/auth` | Register, login, profile, reset, JSON export, delete account |
+| Factors | `/api/emission-factors` | Registry `v2.0.0`, unit conversion, calculation preview |
+| Activities | `/api/activities` | CRUD, edit recalculation, search, filters, sorting, pagination |
+| Dashboard | `/api/dashboard` | Live Mon–Sun summary + `/analytics` period & heatmap data |
+| Targets & Goals | `/api/target`, `/api/goals` | Daily/weekly/monthly/annual/category goals & threshold alerts |
+| Simulator | `/api/simulations` | Presets, actual/manual baseline, calculate, save, convert to goal |
+| Advisor & AI | `/api/advisor`, `/api/ai` | Rule-based recommendations, Eco Coach, Gemini routine chat |
+| Challenges | `/api/gamification` | XP, levels, badges, challenges, symbolic Virtual Forest, leaderboard |
+| Map & Routes | `/api/locations`, `/api/routes` | Reference layers, saved locations, AQI status, route comparison/saving |
+| Notifications | `/api/notifications` | Alerts, emission spike checks, mark read/all read |
+| Reports | `/api/reports` | Preview generation, CSV export, report history |
+| Demo | `/api/demo` | Seed/clear demo data |
 
 ---
 
-## 12. Deployment Guide
+## 10. Documentation Index
 
-### Frontend Deployment (Vercel)
-1. Set Framework Preset: **Vite**
-2. Root Directory: `client`
-3. Build Command: `npm run build`
-4. Output Directory: `dist`
-5. Environment Variable:
-   - `VITE_API_URL`: `https://your-backend-service.onrender.com/api`
-
-### Backend Deployment (Render / Railway)
-1. Root Directory: `server`
-2. Build Command: `npm install`
-3. Start Command: `npm start`
-4. Environment Variables:
-   - `MONGODB_URI`: `mongodb+srv://<user>:<password>@cluster.mongodb.net/carbonmap`
-   - `CLIENT_URL`: `https://your-carbonmap.vercel.app`
-   - `PORT`: `5000`
-   - `AI_API_KEY`: `<optional-gemini-key>`
+- [FEATURES.md](FEATURES.md) — Complete feature & navigation breakdown
+- [ARCHITECTURE.md](ARCHITECTURE.md) — System design, PWA, and privacy model
+- [API_DOCUMENTATION.md](API_DOCUMENTATION.md) — Full REST endpoint reference
+- [EMISSION_FACTORS.md](EMISSION_FACTORS.md) — Factor registry `v2.0.0` & methodology
+- [SETUP.md](SETUP.md) — Local development & build guide
+- [DEPLOYMENT.md](DEPLOYMENT.md) — Production security & hosting checklist
+- [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) — Phase 0–18 analysis & completed checklist
+- [DECISIONS.md](DECISIONS.md) — Hackathon decision points (DP1–DP3)
 
 ---
 
-## 13. Hackathon 3–4 Minute Demo Script
+## 11. Known Limitations & Honest Notes
 
-1. **Open CarbonMap**: Grader opens the root URL and lands directly on the clean climate-tech dashboard (no login required).
-2. **Load Demo Data**: Click **"Load Demo Data"** to instantly populate realistic weekly activities.
-3. **Explore Dashboard**:
-   - Total CO₂ and active week metrics.
-   - Recharts Trend Area Chart showcasing Monday through Sunday daily footprints.
-   - Category Breakdown Donut Chart showing Transport, Electricity, and Food shares.
-4. **Log an Activity**:
-   - Navigate to **"Log Activity"**. Select **Car Travel**, enter **10 km**.
-   - Observe real-time transparent preview: `10 km × 0.20 kg/km = 2.00 kg CO₂`.
-   - Submit and verify the success toast notification.
-5. **Demonstrate DP2 (Absurd Input)**:
-   - Enter **500,000 km** for Car Travel.
-   - See the immediate DP2 alert modal rejecting the input and offering **Cancel** / **Edit Value**.
-6. **Demonstrate Weekly Target & DP1 (The Nudge)**:
-   - Edit weekly target to a lower amount (e.g. `5 kg`) or log another travel activity to exceed target.
-   - Watch the target card transition to "Target Exceeded" with a red progress bar.
-   - Observe the **Supportive Nudge Banner** providing encouraging, non-shaming suggestions based on actual highest contributor.
-7. **Demonstrate AI Eco Coach**:
-   - View personalized savings recommendations and click **"Refresh Analysis"**.
-8. **Inspect History & Filter**:
-   - Navigate to **"History"**.
-   - Filter by **"Car Travel"** — see table instantly filter down.
-   - Click the delete icon on an activity — confirm deletion and see totals immediately recalculate.
-9. **Responsive Design**:
-   - Resize window or test mobile screen — all tables, charts, and navigation collapse into clean, overflow-free mobile components.
+- **External APIs:** Live street map tiles, live routing, and live AQI stations require external API keys (`ROUTING_API_KEY`, `AIR_QUALITY_API_KEY`). Without them, CarbonMap uses an offline SVG coordinate grid, illustrative reference layers, manual distance comparison, and explicit unavailable states rather than fabricating live readings.
+- **Receipt OCR:** Uses the browser's local `TextDetector` API when available, with manual line-item review fallback. Spend-based estimates are less precise than product-specific weights; images are never uploaded or stored.
+- **Virtual Forest:** Virtual trees are symbolic digital rewards — they do not represent real tree planting or verified carbon offsets.
+- **Security:** Never commit `.env` or put secret keys inside `client/`. Always set a strong `AUTH_SECRET` and `NODE_ENV=production` when deploying.
